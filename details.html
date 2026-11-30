@@ -7,127 +7,155 @@
 <title>HI TV - Details</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#090b10;color:white;font-family:Arial,sans-serif}
-header{padding:18px;color:#ef233c;font-size:25px;font-weight:bold}
-.back{color:#ddd;text-decoration:none;padding:15px;display:block}
-.cover{height:320px;background-size:cover;background-position:center}
-.content{padding:20px;margin-top:-50px;position:relative}
-h1{font-size:27px}
-.info{color:#aaa;font-size:14px}
-.desc{line-height:1.9;color:#ddd}
-button{border:0;border-radius:9px;padding:13px 20px;margin:8px 4px;cursor:pointer}
-.watch{background:#e92340;color:white}
-.favorite{background:#252b38;color:white}
-.season{background:#1c2230;color:white;width:100%;text-align:right;margin-top:12px}
-.episode{background:#171c27;padding:13px;border-radius:8px;margin:8px 0;display:flex;justify-content:space-between;align-items:center}
-.episode button{background:#e92340;color:white}
+body{margin:0;background:#101018;color:white;font-family:Arial}
+header{padding:18px;background:#191923}
+.logo{font-size:26px;color:#f33;font-weight:bold}
+.back{color:white;text-decoration:none}
+.hero{width:100%;height:300px;object-fit:cover;opacity:.8}
+.content{padding:18px}
+h1{font-size:25px}
+.info{color:#bbb;font-size:14px}
+.description{line-height:1.8;color:#ddd}
+button{border:0;border-radius:8px;padding:13px 18px;margin:5px;font-size:15px;background:#e50914;color:white}
+.secondary{background:#292936}
+.season{background:#20202b;padding:13px;margin:10px 0;border-radius:9px}
+.episode{padding:12px;border-bottom:1px solid #444}
+.status{padding:20px;color:#bbb}
 </style>
 </head>
 <body>
 
-<header>HI TV</header>
-<a class="back" href="index.html">← العودة للرئيسية</a>
+<header>
+ <a class="back" href="index.html">← العودة للرئيسية</a>
+ <div class="logo">HI TV</div>
+</header>
 
-<div class="cover" id="cover"></div>
+<div id="status" class="status">جارٍ تحميل التفاصيل...</div>
+<div id="details"></div>
 
-<div class="content">
-<h1 id="title">جاري التحميل...</h1>
-<div class="info" id="info"></div>
-<p class="desc" id="description"></p>
-
-<button class="watch" id="watch">▶ مشاهدة الآن</button>
-<button class="favorite" id="favorite">♡ المفضلة</button>
-
-<div id="seasons"></div>
-</div>
-
+<script src="config.js"></script>
 <script>
 const params=new URLSearchParams(location.search);
-const id=params.get('id');
-const type=params.get('type')||'movies';
+const id=params.get("id");
+const type=params.get("type")||"movies";
+const mediaType=type==="series"?"tv":"movie";
+const imageBase="https://image.tmdb.org/t/p/w780";
 
-async function load(){
+function safe(value){
+ return String(value||"").replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",
+ '"':"&quot;","'":"&#39;"
+ })[c]);
+}
+
+async function api(path){
+ const response=await fetch(
+  `${TMDB_BASE_URL}${path}?api_key=${TMDB_API_KEY}&language=ar`
+ );
+ if(!response.ok) throw new Error("HTTP "+response.status);
+ return response.json();
+}
+
+async function loadDetails(){
  try{
-  const response=await fetch('./movies.json');
-  const data=await response.json();
-  const item=(data[type]||[]).find(x=>String(x.id)===id);
+  if(!id) throw new Error("لم يتم تحديد المحتوى");
 
-  if(!item){
-   document.getElementById('title').textContent='المحتوى غير موجود';
-   return;
-  }
+  const item=await api(`/${mediaType}/${id}`);
+  const title=item.title||item.name||"بدون عنوان";
+  const date=item.release_date||item.first_air_date||"";
+  const year=date?date.slice(0,4):"غير معروف";
+  const poster=item.backdrop_path||item.poster_path;
 
-  document.title='HI TV - '+item.title;
-  document.getElementById('title').textContent=item.title;
-  document.getElementById('info').textContent=
-   [item.year,item.genre].filter(Boolean).join(' • ');
-  document.getElementById('description').textContent=
-   item.description||'لا يوجد وصف متاح حالياً.';
-  document.getElementById('cover').style.backgroundImage=
-   `url("${item.image||''}")`;
+  document.title=title+" - HI TV";
 
-  document.getElementById('watch').onclick=()=>{
-   if(item.video){
-    location.href='player.html?url='+encodeURIComponent(item.video);
-   }else{
-    alert('رابط المشاهدة غير متوفر حالياً');
+  document.getElementById("details").innerHTML=`
+   ${poster?`<img class="hero" src="${imageBase+poster}" alt="">`:""}
+   <div class="content">
+    <h1>${safe(title)}</h1>
+    <div class="info">
+     ${safe(year)} 
+     • ⭐ ${item.vote_average?Number(item.vote_average).toFixed(1):"غير متوفر"}
+     • ${safe(item.genres?.map(g=>g.name).join("، "))}
+    </div>
+    <p class="description">${safe(item.overview||"لا يوجد وصف متاح باللغة العربية.")}</p>
+    <button onclick="alert('لا يوجد رابط تشغيل لهذا العنوان حالياً. نحتاج إضافة مصدر فيديو مرخص.')">▶ مشاهدة</button>
+    <button class="secondary" onclick="toggleFavorite()">♡ المفضلة</button>
+    <div id="seasons"></div>
+   </div>
+  `;
+
+  document.getElementById("status").style.display="none";
+
+  if(mediaType==="tv") showSeasons(item);
+ }catch(error){
+  document.getElementById("status").textContent=
+   "تعذر تحميل التفاصيل: "+error.message;
+ }
+}
+
+function toggleFavorite(){
+ const key="hitv-favorites";
+ let list=JSON.parse(localStorage.getItem(key)||"[]");
+ const value=type+":"+id;
+
+ if(list.includes(value)){
+  list=list.filter(x=>x!==value);
+  alert("تمت الإزالة من المفضلة");
+ }else{
+  list.push(value);
+  alert("تمت الإضافة إلى المفضلة");
+ }
+ localStorage.setItem(key,JSON.stringify(list));
+}
+
+async function showSeasons(item){
+ const box=document.getElementById("seasons");
+ box.innerHTML="<h2>المواسم والحلقات</h2>";
+
+ for(const season of (item.seasons||[])){
+  if(season.season_number===0) continue;
+
+  const div=document.createElement("div");
+  div.className="season";
+  div.innerHTML=`<h3>${safe(season.name)}</h3>
+  <p class="info">${season.episode_count||0} حلقة</p>
+  <button class="secondary">عرض الحلقات</button>
+  <div class="episodes"></div>`;
+
+  const button=div.querySelector("button");
+  const episodes=div.querySelector(".episodes");
+
+  button.onclick=async()=>{
+   if(episodes.dataset.loaded==="yes"){
+    episodes.innerHTML="";
+    episodes.dataset.loaded="no";
+    return;
+   }
+   try{
+    episodes.innerHTML="جارٍ تحميل الحلقات...";
+    const data=await api(`/tv/${id}/season/${season.season_number}`);
+    episodes.innerHTML=(data.episodes||[]).map(ep=>`
+     <div class="episode">
+      <strong>${safe(ep.episode_number)}. ${safe(ep.name)}</strong>
+      <p class="info">${safe(ep.overview||"لا يوجد وصف")}</p>
+      <button onclick="alert('لا يوجد رابط تشغيل لهذه الحلقة حالياً.')">▶ تشغيل الحلقة</button>
+     </div>
+    `).join("");
+    episodes.dataset.loaded="yes";
+   }catch(error){
+    episodes.textContent="تعذر تحميل الحلقات";
    }
   };
 
-  const key='hitv-favorites';
-  let favorites=JSON.parse(localStorage.getItem(key)||'[]');
-  const fav=document.getElementById('favorite');
-
-  function updateFav(){
-   fav.textContent=favorites.includes(type+':'+id)?'♥ في المفضلة':'♡ المفضلة';
-  }
-
-  fav.onclick=()=>{
-   const value=type+':'+id;
-   favorites=favorites.includes(value)?
-    favorites.filter(x=>x!==value):[...favorites,value];
-   localStorage.setItem(key,JSON.stringify(favorites));
-   updateFav();
-  };
-  updateFav();
-
-  const seasons=document.getElementById('seasons');
-  if(type==='series' && item.seasons){
-   item.seasons.forEach((season,index)=>{
-    const title=document.createElement('button');
-    title.className='season';
-    title.textContent=season.title||'الموسم '+(index+1);
-    const episodes=document.createElement('div');
-    episodes.hidden=true;
-
-    title.onclick=()=>episodes.hidden=!episodes.hidden;
-
-    (season.episodes||[]).forEach((ep,i)=>{
-     const row=document.createElement('div');
-     row.className='episode';
-     const name=document.createElement('span');
-     name.textContent=ep.title||'الحلقة '+(i+1);
-     const play=document.createElement('button');
-     play.textContent='▶ تشغيل';
-     play.onclick=()=>{
-      if(ep.video){
-       location.href='player.html?url='+encodeURIComponent(ep.video);
-      }else{
-       alert('رابط الحلقة غير متوفر');
-      }
-     };
-     row.append(name,play);
-     episodes.appendChild(row);
-    });
-
-    seasons.append(title,episodes);
-   });
-  }
- }catch(error){
-  document.getElementById('title').textContent='حدث خطأ في تحميل المحتوى';
+  box.appendChild(div);
  }
 }
-load();
+
+loadDetails();
 </script>
+
+<footer style="text-align:center;padding:20px;color:#888">
+ Data provided by TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.
+</footer>
 </body>
 </html>
