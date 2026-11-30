@@ -10,60 +10,96 @@ body{
  margin:0;background:#08090d;color:white;
  font-family:Arial,sans-serif
 }
-header{padding:18px;color:#ef233c;font-size:25px;font-weight:bold}
+header{
+ padding:18px;color:#ef233c;
+ font-size:26px;font-weight:bold
+}
 .player{
- width:100%;background:#000;
- aspect-ratio:16/9;display:flex;
- align-items:center;justify-content:center
+ width:100%;background:black;
+ position:relative;aspect-ratio:16/9
 }
-video{width:100%;height:100%;background:#000}
-.info{padding:18px}
+video{
+ width:100%;height:100%;background:black
+}
+.info{padding:20px}
+.info h2{font-size:21px}
 button{
- background:#e92340;color:white;border:0;
- padding:12px 20px;border-radius:8px;
- margin:10px 0;cursor:pointer
+ border:0;border-radius:8px;padding:12px 18px;
+ margin:7px 4px;background:#e92340;
+ color:white;cursor:pointer
 }
-a{color:#aaa;text-decoration:none}
+.secondary{background:#242a36}
+a{color:#ddd;text-decoration:none}
 </style>
 </head>
 <body>
 
 <header>HI TV</header>
 
-<div class="player">
+<div class="player" id="player">
 <video id="video" controls playsinline>
 متصفحك لا يدعم تشغيل الفيديو.
 </video>
 </div>
 
 <div class="info">
-<h3 id="title">HI TV Player</h3>
-<p>استمتع بمشاهدة المحتوى</p>
-<button onclick="toggleFullscreen()">⛶ ملء الشاشة</button>
-<br>
+<h2 id="title">مشغل HI TV</h2>
+<p id="status">جاهز للتشغيل</p>
+
+<button onclick="video.play()">▶ تشغيل</button>
+<button class="secondary" onclick="video.pause()">⏸ إيقاف</button>
+<button class="secondary" onclick="fullscreen()">⛶ ملء الشاشة</button>
+
+<br><br>
 <a href="index.html">← العودة للرئيسية</a>
 </div>
 
 <script>
 const params=new URLSearchParams(location.search);
 const url=params.get('url');
+const name=params.get('title');
 const video=document.getElementById('video');
+const status=document.getElementById('status');
 
-if(url){
- video.src=url;
- video.load();
-}else{
- document.getElementById('title').textContent='رابط الفيديو غير متوفر';
+if(name){
+ document.getElementById('title').textContent=name;
 }
 
-function toggleFullscreen(){
- if(video.requestFullscreen){
-  video.requestFullscreen();
+if(url){
+ try{
+  const parsed=new URL(url);
+  if(parsed.protocol==='https:' || parsed.protocol==='http:'){
+   video.src=parsed.href;
+   video.load();
+   status.textContent='تم تحميل رابط الفيديو';
+  }else{
+   status.textContent='نوع الرابط غير مدعوم';
+  }
+ }catch(e){
+  status.textContent='رابط الفيديو غير صالح';
+ }
+}else{
+ status.textContent='لا يوجد رابط فيديو';
+}
+
+video.addEventListener('playing',()=>{
+ status.textContent='جاري التشغيل';
+});
+video.addEventListener('waiting',()=>{
+ status.textContent='جاري تحميل الفيديو...';
+});
+video.addEventListener('error',()=>{
+ status.textContent='تعذر تشغيل الفيديو أو أن المصدر غير متاح';
+});
+
+function fullscreen(){
+ const p=document.getElementById('player');
+ if(p.requestFullscreen){
+  p.requestFullscreen();
  }else if(video.webkitEnterFullscreen){
   video.webkitEnterFullscreen();
  }
 }
 </script>
-
 </body>
 </html>
