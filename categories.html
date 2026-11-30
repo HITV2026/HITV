@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HI TV - التصنيفات</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090b10;color:white;font-family:Arial}
+header{padding:20px;color:#ef233c;font-size:27px;font-weight:bold}
+h2{padding:15px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;padding:15px}
+.category{
+ min-height:110px;border-radius:13px;
+ display:flex;align-items:center;justify-content:center;
+ font-size:19px;font-weight:bold;
+ background:linear-gradient(135deg,#292e3e,#e92340);
+ cursor:pointer
+}
+.results{padding:15px}
+.row{display:flex;gap:12px;overflow-x:auto}
+.card{min-width:125px;cursor:pointer}
+.card img{width:125px;height:170px;object-fit:cover;border-radius:10px}
+.card p{font-size:13px}
+a{color:white;text-decoration:none}
+</style>
+</head>
+<body>
+<header>HI TV</header>
+<h2>استكشف حسب التصنيف</h2>
+<div class="grid" id="categories"></div>
+<div class="results" id="results"></div>
+
+<script>
+const genres=[
+'أكشن','مغامرات','رعب','كوميديا',
+'دراما','خيال علمي','رومانسية','أنمي'
+];
+
+const grid=document.getElementById('categories');
+const results=document.getElementById('results');
+
+genres.forEach(genre=>{
+ const div=document.createElement('div');
+ div.className='category';
+ div.textContent=genre;
+ div.onclick=()=>showGenre(genre);
+ grid.appendChild(div);
+});
+
+async function showGenre(genre){
+ results.innerHTML='<h2>'+genre+'</h2>';
+ try{
+  const response=await fetch('./movies.json');
+  const data=await response.json();
+  const all=[
+   ...(data.movies||[]),
+   ...(data.series||[]),
+   ...(data.anime||[])
+  ];
+  const matches=all.filter(x=>
+   (x.genre||'').toLowerCase().includes(genre.toLowerCase())
+  );
+  const row=document.createElement('div');
+  row.className='row';
+  matches.forEach(item=>{
+   const card=document.createElement('div');
+   card.className='card';
+   const img=document.createElement('img');
+   img.src=item.image||'';
+   const p=document.createElement('p');
+   p.textContent=item.title;
+   card.append(img,p);
+   card.onclick=()=>{
+    const type=(data.movies||[]).includes(item)?'movies':
+     (data.series||[]).includes(item)?'series':'anime';
+    location.href='details.html?id='+encodeURIComponent(item.id)+'&type='+type;
+   };
+   row.appendChild(card);
+  });
+  if(!matches.length) results.innerHTML+='<p>لا توجد أعمال في هذا التصنيف حالياً.</p>';
+  else results.appendChild(row);
+ }catch(e){
+  results.innerHTML+='<p>تعذر تحميل المحتوى.</p>';
+ }
+}
+</script>
+</body>
+</html>
