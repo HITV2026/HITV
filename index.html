@@ -1,98 +1,142 @@
+
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>HI TV</title>
-
 <style>
-body {
-    margin: 0;
-    background: #101018;
-    color: white;
-    font-family: Arial, sans-serif;
+*{box-sizing:border-box}
+body{
+ margin:0;background:#090b10;color:white;
+ font-family:Arial,sans-serif;padding-bottom:75px
 }
-header {
-    background: #191923;
-    padding: 22px;
-    text-align: center;
-    color: #e50914;
-    font-size: 28px;
-    font-weight: bold;
+header{
+ display:flex;justify-content:space-between;
+ align-items:center;padding:18px
 }
-nav {
-    display: flex;
-    justify-content: center;
-    gap: 25px;
-    padding: 18px;
-    background: #20202b;
+.logo{font-size:27px;font-weight:bold;color:#ef233c}
+.search{
+ background:#191d27;border:1px solid #303542;
+ border-radius:12px;padding:12px;color:white;
+ width:100%;margin-top:10px
 }
-nav a {
-    color: white;
-    text-decoration: none;
+section{padding:12px 16px}
+.hero{
+ height:230px;border-radius:16px;
+ background:linear-gradient(0deg,#090b10,transparent),
+ url('https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=900');
+ background-size:cover;background-position:center;
+ display:flex;align-items:end;padding:20px
 }
-h2 {
-    padding: 15px;
+.hero h2{font-size:25px}
+.btn{
+ background:#e92340;color:white;border:0;
+ padding:12px 24px;border-radius:8px;font-weight:bold
 }
-.container {
-    display: grid;
-    grid-template-columns: repeat(auto-fill,minmax(140px,1fr));
-    gap: 15px;
-    padding: 15px;
+.row{
+ display:flex;gap:12px;overflow-x:auto;
+ padding:8px 0
 }
-.card {
-    background: #22222e;
-    border-radius: 10px;
-    overflow: hidden;
-    text-align: center;
+.row::-webkit-scrollbar{display:none}
+.poster{min-width:125px;width:125px}
+.poster img{
+ width:125px;height:175px;object-fit:cover;
+ border-radius:10px;background:#20232d
 }
-.card img {
-    width: 100%;
-    height: 200px;
-    object-fit: cover;
+.poster p{font-size:13px;margin:7px 2px}
+nav{
+ position:fixed;bottom:0;left:0;right:0;
+ background:#151923;display:flex;
+ justify-content:space-around;padding:15px 5px;
+ border-top:1px solid #303542
 }
-.card p {
-    padding: 8px;
-}
+nav a{color:white;text-decoration:none;font-size:12px}
 </style>
 </head>
-
 <body>
 
-<header>HI TV</header>
+<header>
+ <div class="logo">HI TV</div>
+ <div>🌐 عربي</div>
+</header>
+
+<section>
+ <input class="search" id="search"
+ placeholder="ابحث عن فيلم أو مسلسل...">
+</section>
+
+<section>
+ <div class="hero">
+  <div>
+   <h2>اكتشف عالم السينما</h2>
+   <p>أفلام ومسلسلات في مكان واحد</p>
+   <button class="btn" onclick="document.getElementById('movies').scrollIntoView()">استكشف الآن</button>
+  </div>
+ </div>
+</section>
+
+<section id="movies">
+ <h3>🎬 أحدث الأفلام</h3>
+ <div class="row" id="movieList"></div>
+</section>
+
+<section id="series">
+ <h3>📺 المسلسلات</h3>
+ <div class="row" id="seriesList"></div>
+</section>
+
+<section>
+ <h3>⭐ الأكثر مشاهدة</h3>
+ <div class="row" id="popularList"></div>
+</section>
 
 <nav>
-<a href="#movies">الأفلام</a>
-<a href="#series">المسلسلات</a>
+ <a href="#">🏠 الرئيسية</a>
+ <a href="#movies">🎬 الأفلام</a>
+ <a href="#series">📺 المسلسلات</a>
+ <a href="#search">🔍 البحث</a>
+ <a href="#">♡ المفضلة</a>
 </nav>
 
-<h2 id="movies">🎬 الأفلام</h2>
-<div class="container" id="movieList"></div>
-
-<h2 id="series">📺 المسلسلات</h2>
-<div class="container" id="seriesList"></div>
-
 <script>
-fetch('movies.json')
-.then(response => response.json())
-.then(data => {
-    data.movies.forEach(movie => {
-        document.getElementById('movieList').innerHTML += `
-        <div class="card">
-        <img src="${movie.image}" alt="${movie.title}">
-        <p>${movie.title}</p>
-        </div>`;
-    });
+async function loadLibrary(){
+ try{
+  const response=await fetch('./movies.json');
+  if(!response.ok) throw new Error('Data error');
+  const data=await response.json();
 
-    data.series.forEach(item => {
-        document.getElementById('seriesList').innerHTML += `
-        <div class="card">
-        <img src="${item.image}" alt="${item.title}">
-        <p>${item.title}</p>
-        </div>`;
-    });
-});
+  function show(items,id){
+   const list=document.getElementById(id);
+   list.innerHTML='';
+   (items||[]).forEach(item=>{
+    const card=document.createElement('div');
+    card.className='poster';
+    const img=document.createElement('img');
+    img.src=item.image||'';
+    img.alt=item.title||'';
+    const name=document.createElement('p');
+    name.textContent=item.title||'بدون عنوان';
+    card.append(img,name);
+    list.appendChild(card);
+   });
+  }
+
+  show(data.movies,'movieList');
+  show(data.series,'seriesList');
+  show(data.popular,'popularList');
+
+  document.getElementById('search').addEventListener('input',e=>{
+   const q=e.target.value.trim().toLowerCase();
+   show((data.movies||[]).filter(m=>
+    (m.title||'').toLowerCase().includes(q)
+   ),'movieList');
+  });
+ }catch(error){
+  console.error(error);
+ }
+}
+loadLibrary();
 </script>
-
 </body>
 </html>
