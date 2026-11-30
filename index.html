@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HI TV</title>
+
+<style>
+body {
+    margin: 0;
+    background: #101018;
+    color: white;
+    font-family: Arial, sans-serif;
+}
+header {
+    background: #191923;
+    padding: 22px;
+    text-align: center;
+    color: #e50914;
+    font-size: 28px;
+    font-weight: bold;
+}
+nav {
+    display: flex;
+    justify-content: center;
+    gap: 25px;
+    padding: 18px;
+    background: #20202b;
+}
+nav a {
+    color: white;
+    text-decoration: none;
+}
+h2 {
+    padding: 15px;
+}
+.container {
+    display: grid;
+    grid-template-columns: repeat(auto-fill,minmax(140px,1fr));
+    gap: 15px;
+    padding: 15px;
+}
+.card {
+    background: #22222e;
+    border-radius: 10px;
+    overflow: hidden;
+    text-align: center;
+}
+.card img {
+    width: 100%;
+    height: 200px;
+    object-fit: cover;
+}
+.card p {
+    padding: 8px;
+}
+</style>
+</head>
+
+<body>
+
+<header>HI TV</header>
+
+<nav>
+<a href="#movies">الأفلام</a>
+<a href="#series">المسلسلات</a>
+</nav>
+
+<h2 id="movies">🎬 الأفلام</h2>
+<div class="container" id="movieList"></div>
+
+<h2 id="series">📺 المسلسلات</h2>
+<div class="container" id="seriesList"></div>
+
+<script>
+fetch('movies.json')
+.then(response => response.json())
+.then(data => {
+    data.movies.forEach(movie => {
+        document.getElementById('movieList').innerHTML += `
+        <div class="card">
+        <img src="${movie.image}" alt="${movie.title}">
+        <p>${movie.title}</p>
+        </div>`;
+    });
+
+    data.series.forEach(item => {
+        document.getElementById('seriesList').innerHTML += `
+        <div class="card">
+        <img src="${item.image}" alt="${item.title}">
+        <p>${item.title}</p>
+        </div>`;
+    });
+});
+</script>
+
+</body>
+</html>
