@@ -1,0 +1,96 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HI TV - Details</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#090b10;color:white;
+ font-family:Arial,sans-serif
+}
+.back{padding:20px;color:#ef233c;text-decoration:none;display:block}
+.cover{
+ height:340px;background-size:cover;
+ background-position:center;
+ position:relative
+}
+.cover:after{
+ content:"";position:absolute;inset:0;
+ background:linear-gradient(0deg,#090b10,transparent)
+}
+.content{padding:20px;margin-top:-55px;position:relative}
+h1{font-size:27px}
+.info{color:#aaa;font-size:14px}
+.desc{line-height:1.9;color:#ddd}
+button{
+ border:0;border-radius:9px;padding:14px 22px;
+ font-weight:bold;margin:8px 5px;cursor:pointer
+}
+.watch{background:#e92340;color:white}
+.favorite{background:#242a36;color:white}
+</style>
+</head>
+<body>
+
+<a class="back" href="index.html">← العودة للرئيسية</a>
+
+<div class="cover" id="cover"></div>
+
+<div class="content">
+ <h1 id="title">اسم الفيلم</h1>
+ <div class="info" id="info"></div>
+ <p class="desc" id="description"></p>
+
+ <button class="watch" id="watch">▶ مشاهدة الآن</button>
+ <button class="favorite" id="favorite">♡ المفضلة</button>
+</div>
+
+<script>
+const params=new URLSearchParams(location.search);
+const id=params.get('id');
+const type=params.get('type')||'movies';
+
+async function load(){
+ const response=await fetch('./movies.json');
+ const data=await response.json();
+ const item=(data[type]||[]).find(x=>String(x.id)===id);
+ if(!item){
+  document.getElementById('title').textContent='المحتوى غير موجود';
+  return;
+ }
+ document.title='HI TV - '+item.title;
+ document.getElementById('title').textContent=item.title;
+ document.getElementById('info').textContent=
+  [item.year,item.genre].filter(Boolean).join(' • ');
+ document.getElementById('description').textContent=
+  item.description||'لا يوجد وصف متاح.';
+ document.getElementById('cover').style.backgroundImage=
+  `url("${item.image||''}")`;
+
+ document.getElementById('watch').onclick=()=>{
+  if(item.video) location.href='player.html?url='+encodeURIComponent(item.video);
+  else alert('رابط المشاهدة غير متوفر حالياً');
+ };
+
+ const key='hitv-favorites';
+ let favorites=JSON.parse(localStorage.getItem(key)||'[]');
+ const favorite=document.getElementById('favorite');
+ function update(){
+  favorite.textContent=favorites.includes(String(item.id))?'♥ في المفضلة':'♡ المفضلة';
+ }
+ favorite.onclick=()=>{
+  const value=String(item.id);
+  favorites=favorites.includes(value)?
+   favorites.filter(x=>x!==value):[...favorites,value];
+  localStorage.setItem(key,JSON.stringify(favorites));
+  update();
+ };
+ update();
+}
+load();
+</script>
+</body>
+</html>
