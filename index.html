@@ -79,7 +79,7 @@ async function getData(path){
 
 function showItems(items,container,type){
  document.getElementById(container).innerHTML=items.map(item=>`
-  <div class="card" onclick="openDetails(${item.id},'${type}')">
+  <div class="card" onclick="location.href='./details.html?id=${item.id}&type=${type}'">
    <img src="${item.poster_path?imageBase+item.poster_path:""}" loading="lazy" alt="">
    <h3>${item.title||item.name}</h3>
   </div>
