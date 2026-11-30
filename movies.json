@@ -1,4 +1,28 @@
 {
-  "movies": [],
-  "series": []
+  "movies": [
+    {
+      "id": 1,
+      "title": "Movie Title",
+      "image": "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=400",
+      "description": "Movie description",
+      "year": 2026,
+      "genre": "Action",
+      "video": "",
+      "featured": true
+    }
+  ],
+  "series": [
+    {
+      "id": 2,
+      "title": "Series Title",
+      "image": "https://images.unsplash.com/photo-1440404653325-ab127d49abc1?w=400",
+      "description": "Series description",
+      "year": 2026,
+      "genre": "Drama",
+      "seasons": [],
+      "featured": false
+    }
+  ],
+  "anime": [],
+  "popular": []
 }
