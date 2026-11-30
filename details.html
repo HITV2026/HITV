@@ -7,45 +7,38 @@
 <title>HI TV - Details</title>
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;background:#090b10;color:white;
- font-family:Arial,sans-serif
-}
-.back{padding:20px;color:#ef233c;text-decoration:none;display:block}
-.cover{
- height:340px;background-size:cover;
- background-position:center;
- position:relative
-}
-.cover:after{
- content:"";position:absolute;inset:0;
- background:linear-gradient(0deg,#090b10,transparent)
-}
-.content{padding:20px;margin-top:-55px;position:relative}
+body{margin:0;background:#090b10;color:white;font-family:Arial,sans-serif}
+header{padding:18px;color:#ef233c;font-size:25px;font-weight:bold}
+.back{color:#ddd;text-decoration:none;padding:15px;display:block}
+.cover{height:320px;background-size:cover;background-position:center}
+.content{padding:20px;margin-top:-50px;position:relative}
 h1{font-size:27px}
 .info{color:#aaa;font-size:14px}
 .desc{line-height:1.9;color:#ddd}
-button{
- border:0;border-radius:9px;padding:14px 22px;
- font-weight:bold;margin:8px 5px;cursor:pointer
-}
+button{border:0;border-radius:9px;padding:13px 20px;margin:8px 4px;cursor:pointer}
 .watch{background:#e92340;color:white}
-.favorite{background:#242a36;color:white}
+.favorite{background:#252b38;color:white}
+.season{background:#1c2230;color:white;width:100%;text-align:right;margin-top:12px}
+.episode{background:#171c27;padding:13px;border-radius:8px;margin:8px 0;display:flex;justify-content:space-between;align-items:center}
+.episode button{background:#e92340;color:white}
 </style>
 </head>
 <body>
 
+<header>HI TV</header>
 <a class="back" href="index.html">← العودة للرئيسية</a>
 
 <div class="cover" id="cover"></div>
 
 <div class="content">
- <h1 id="title">اسم الفيلم</h1>
- <div class="info" id="info"></div>
- <p class="desc" id="description"></p>
+<h1 id="title">جاري التحميل...</h1>
+<div class="info" id="info"></div>
+<p class="desc" id="description"></p>
 
- <button class="watch" id="watch">▶ مشاهدة الآن</button>
- <button class="favorite" id="favorite">♡ المفضلة</button>
+<button class="watch" id="watch">▶ مشاهدة الآن</button>
+<button class="favorite" id="favorite">♡ المفضلة</button>
+
+<div id="seasons"></div>
 </div>
 
 <script>
@@ -54,41 +47,85 @@ const id=params.get('id');
 const type=params.get('type')||'movies';
 
 async function load(){
- const response=await fetch('./movies.json');
- const data=await response.json();
- const item=(data[type]||[]).find(x=>String(x.id)===id);
- if(!item){
-  document.getElementById('title').textContent='المحتوى غير موجود';
-  return;
- }
- document.title='HI TV - '+item.title;
- document.getElementById('title').textContent=item.title;
- document.getElementById('info').textContent=
-  [item.year,item.genre].filter(Boolean).join(' • ');
- document.getElementById('description').textContent=
-  item.description||'لا يوجد وصف متاح.';
- document.getElementById('cover').style.backgroundImage=
-  `url("${item.image||''}")`;
+ try{
+  const response=await fetch('./movies.json');
+  const data=await response.json();
+  const item=(data[type]||[]).find(x=>String(x.id)===id);
 
- document.getElementById('watch').onclick=()=>{
-  if(item.video) location.href='player.html?url='+encodeURIComponent(item.video);
-  else alert('رابط المشاهدة غير متوفر حالياً');
- };
+  if(!item){
+   document.getElementById('title').textContent='المحتوى غير موجود';
+   return;
+  }
 
- const key='hitv-favorites';
- let favorites=JSON.parse(localStorage.getItem(key)||'[]');
- const favorite=document.getElementById('favorite');
- function update(){
-  favorite.textContent=favorites.includes(String(item.id))?'♥ في المفضلة':'♡ المفضلة';
+  document.title='HI TV - '+item.title;
+  document.getElementById('title').textContent=item.title;
+  document.getElementById('info').textContent=
+   [item.year,item.genre].filter(Boolean).join(' • ');
+  document.getElementById('description').textContent=
+   item.description||'لا يوجد وصف متاح حالياً.';
+  document.getElementById('cover').style.backgroundImage=
+   `url("${item.image||''}")`;
+
+  document.getElementById('watch').onclick=()=>{
+   if(item.video){
+    location.href='player.html?url='+encodeURIComponent(item.video);
+   }else{
+    alert('رابط المشاهدة غير متوفر حالياً');
+   }
+  };
+
+  const key='hitv-favorites';
+  let favorites=JSON.parse(localStorage.getItem(key)||'[]');
+  const fav=document.getElementById('favorite');
+
+  function updateFav(){
+   fav.textContent=favorites.includes(type+':'+id)?'♥ في المفضلة':'♡ المفضلة';
+  }
+
+  fav.onclick=()=>{
+   const value=type+':'+id;
+   favorites=favorites.includes(value)?
+    favorites.filter(x=>x!==value):[...favorites,value];
+   localStorage.setItem(key,JSON.stringify(favorites));
+   updateFav();
+  };
+  updateFav();
+
+  const seasons=document.getElementById('seasons');
+  if(type==='series' && item.seasons){
+   item.seasons.forEach((season,index)=>{
+    const title=document.createElement('button');
+    title.className='season';
+    title.textContent=season.title||'الموسم '+(index+1);
+    const episodes=document.createElement('div');
+    episodes.hidden=true;
+
+    title.onclick=()=>episodes.hidden=!episodes.hidden;
+
+    (season.episodes||[]).forEach((ep,i)=>{
+     const row=document.createElement('div');
+     row.className='episode';
+     const name=document.createElement('span');
+     name.textContent=ep.title||'الحلقة '+(i+1);
+     const play=document.createElement('button');
+     play.textContent='▶ تشغيل';
+     play.onclick=()=>{
+      if(ep.video){
+       location.href='player.html?url='+encodeURIComponent(ep.video);
+      }else{
+       alert('رابط الحلقة غير متوفر');
+      }
+     };
+     row.append(name,play);
+     episodes.appendChild(row);
+    });
+
+    seasons.append(title,episodes);
+   });
+  }
+ }catch(error){
+  document.getElementById('title').textContent='حدث خطأ في تحميل المحتوى';
  }
- favorite.onclick=()=>{
-  const value=String(item.id);
-  favorites=favorites.includes(value)?
-   favorites.filter(x=>x!==value):[...favorites,value];
-  localStorage.setItem(key,JSON.stringify(favorites));
-  update();
- };
- update();
 }
 load();
 </script>
