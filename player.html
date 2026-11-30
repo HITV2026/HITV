@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HI TV Player</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#08090d;color:white;
+ font-family:Arial,sans-serif
+}
+header{padding:18px;color:#ef233c;font-size:25px;font-weight:bold}
+.player{
+ width:100%;background:#000;
+ aspect-ratio:16/9;display:flex;
+ align-items:center;justify-content:center
+}
+video{width:100%;height:100%;background:#000}
+.info{padding:18px}
+button{
+ background:#e92340;color:white;border:0;
+ padding:12px 20px;border-radius:8px;
+ margin:10px 0;cursor:pointer
+}
+a{color:#aaa;text-decoration:none}
+</style>
+</head>
+<body>
+
+<header>HI TV</header>
+
+<div class="player">
+<video id="video" controls playsinline>
+متصفحك لا يدعم تشغيل الفيديو.
+</video>
+</div>
+
+<div class="info">
+<h3 id="title">HI TV Player</h3>
+<p>استمتع بمشاهدة المحتوى</p>
+<button onclick="toggleFullscreen()">⛶ ملء الشاشة</button>
+<br>
+<a href="index.html">← العودة للرئيسية</a>
+</div>
+
+<script>
+const params=new URLSearchParams(location.search);
+const url=params.get('url');
+const video=document.getElementById('video');
+
+if(url){
+ video.src=url;
+ video.load();
+}else{
+ document.getElementById('title').textContent='رابط الفيديو غير متوفر';
+}
+
+function toggleFullscreen(){
+ if(video.requestFullscreen){
+  video.requestFullscreen();
+ }else if(video.webkitEnterFullscreen){
+  video.webkitEnterFullscreen();
+ }
+}
+</script>
+
+</body>
+</html>
