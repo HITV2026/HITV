@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HI TV - TMDB Test</title>
+<style>
+body{margin:0;background:#101018;color:white;font-family:Arial;padding:15px}
+h1{color:#e50914}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.card{background:#20202b;border-radius:10px;overflow:hidden}
+.card img{width:100%;height:220px;object-fit:cover}
+.card h3{padding:0 9px;font-size:15px}
+#status{color:#ccc;margin:15px 0}
+</style>
+</head>
+<body>
+<h1>HI TV</h1>
+<h2>الأفلام الشائعة</h2>
+<p id="status">جارٍ تحميل الأفلام...</p>
+<div class="grid" id="movies"></div>
+
+<script src="config.js"></script>
+<script>
+const statusBox=document.getElementById("status");
+
+async function loadMovies(){
+ try{
+  const response=await fetch(
+   `${TMDB_BASE_URL}/movie/popular?api_key=${TMDB_API_KEY}&language=ar`
+  );
+  if(!response.ok) throw new Error("API Error: "+response.status);
+  const data=await response.json();
+
+  statusBox.textContent="تم تحميل الأفلام بنجاح";
+
+  document.getElementById("movies").innerHTML=
+   data.results.map(movie=>`
+    <div class="card">
+     <img src="${movie.poster_path
+      ? TMDB_IMAGE_URL+movie.poster_path
+      : ""}" alt="">
+     <h3>${movie.title}</h3>
+    </div>
+   `).join("");
+ }catch(error){
+  statusBox.textContent="حدث خطأ في الاتصال: "+error.message;
+ }
+}
+loadMovies();
+</script>
+</body>
+</html>
