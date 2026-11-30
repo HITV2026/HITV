@@ -4,51 +4,51 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HI TV</title>
+<title>HI TV - Movies & Series</title>
 <style>
 *{box-sizing:border-box}
 body{
  margin:0;background:#090b10;color:white;
- font-family:Arial,sans-serif;padding-bottom:75px
+ font-family:Arial,sans-serif;padding-bottom:80px
 }
 header{
  display:flex;justify-content:space-between;
  align-items:center;padding:18px
 }
-.logo{font-size:27px;font-weight:bold;color:#ef233c}
+.logo{font-size:28px;font-weight:bold;color:#ef233c}
 .search{
- background:#191d27;border:1px solid #303542;
- border-radius:12px;padding:12px;color:white;
- width:100%;margin-top:10px
+ width:100%;padding:14px;border-radius:12px;
+ background:#1c202b;border:1px solid #343a48;
+ color:white;font-size:15px
 }
 section{padding:12px 16px}
 .hero{
- height:230px;border-radius:16px;
+ min-height:230px;border-radius:16px;
  background:linear-gradient(0deg,#090b10,transparent),
  url('https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=900');
  background-size:cover;background-position:center;
  display:flex;align-items:end;padding:20px
 }
 .hero h2{font-size:25px}
-.btn{
- background:#e92340;color:white;border:0;
- padding:12px 24px;border-radius:8px;font-weight:bold
+button{
+ border:0;background:#e92340;color:white;
+ padding:12px 20px;border-radius:8px
 }
 .row{
- display:flex;gap:12px;overflow-x:auto;
- padding:8px 0
+ display:flex;gap:12px;overflow-x:auto;padding:10px 0
 }
 .row::-webkit-scrollbar{display:none}
-.poster{min-width:125px;width:125px}
+.poster{min-width:125px;width:125px;cursor:pointer}
 .poster img{
  width:125px;height:175px;object-fit:cover;
  border-radius:10px;background:#20232d
 }
-.poster p{font-size:13px;margin:7px 2px}
+.poster p{font-size:13px;margin:8px 2px}
+.empty{color:#aaa;font-size:14px}
 nav{
  position:fixed;bottom:0;left:0;right:0;
- background:#151923;display:flex;
- justify-content:space-around;padding:15px 5px;
+ display:flex;justify-content:space-around;
+ background:#171b25;padding:16px 5px;
  border-top:1px solid #303542
 }
 nav a{color:white;text-decoration:none;font-size:12px}
@@ -58,20 +58,22 @@ nav a{color:white;text-decoration:none;font-size:12px}
 
 <header>
  <div class="logo">HI TV</div>
- <div>🌐 عربي</div>
+ <div>🌐 العربية</div>
 </header>
 
 <section>
  <input class="search" id="search"
- placeholder="ابحث عن فيلم أو مسلسل...">
+ placeholder="🔍 ابحث عن فيلم أو مسلسل...">
 </section>
 
 <section>
  <div class="hero">
   <div>
-   <h2>اكتشف عالم السينما</h2>
-   <p>أفلام ومسلسلات في مكان واحد</p>
-   <button class="btn" onclick="document.getElementById('movies').scrollIntoView()">استكشف الآن</button>
+   <h2>عالم الترفيه بين يديك</h2>
+   <p>اكتشف أحدث الأفلام والمسلسلات</p>
+   <button onclick="document.getElementById('movies').scrollIntoView()">
+    استكشف الآن
+   </button>
   </div>
  </div>
 </section>
@@ -86,56 +88,107 @@ nav a{color:white;text-decoration:none;font-size:12px}
  <div class="row" id="seriesList"></div>
 </section>
 
+<section id="anime">
+ <h3>🎌 الأنمي</h3>
+ <div class="row" id="animeList"></div>
+</section>
+
 <section>
  <h3>⭐ الأكثر مشاهدة</h3>
  <div class="row" id="popularList"></div>
 </section>
 
 <nav>
- <a href="#">🏠 الرئيسية</a>
+ <a href="index.html">🏠 الرئيسية</a>
  <a href="#movies">🎬 الأفلام</a>
  <a href="#series">📺 المسلسلات</a>
+ <a href="#anime">🎌 الأنمي</a>
  <a href="#search">🔍 البحث</a>
- <a href="#">♡ المفضلة</a>
 </nav>
 
 <script>
+let library={movies:[],series:[],anime:[],popular:[]};
+
+function show(items,id,type){
+ const list=document.getElementById(id);
+ list.innerHTML='';
+
+ if(!items.length){
+  list.innerHTML='<p class="empty">لا يوجد محتوى حالياً</p>';
+  return;
+ }
+
+ items.forEach(item=>{
+  const card=document.createElement('div');
+  card.className='poster';
+
+  const img=document.createElement('img');
+  img.src=item.image||'';
+  img.alt=item.title||'';
+  img.loading='lazy';
+
+  const name=document.createElement('p');
+  name.textContent=item.title||'بدون عنوان';
+
+  card.append(img,name);
+  card.onclick=()=>{
+   location.href='details.html?id='+
+   encodeURIComponent(item.id)+'&type='+type;
+  };
+  list.appendChild(card);
+ });
+}
+
 async function loadLibrary(){
  try{
   const response=await fetch('./movies.json');
-  if(!response.ok) throw new Error('Data error');
-  const data=await response.json();
+  if(!response.ok) throw new Error('Cannot load library');
 
-  function show(items,id){
-   const list=document.getElementById(id);
-   list.innerHTML='';
-   (items||[]).forEach(item=>{
-    const card=document.createElement('div');
-    card.className='poster';
-    const img=document.createElement('img');
-    img.src=item.image||'';
-    img.alt=item.title||'';
-    const name=document.createElement('p');
-    name.textContent=item.title||'بدون عنوان';
-    card.append(img,name);
-    list.appendChild(card);
-   });
-  }
+  library=await response.json();
 
-  show(data.movies,'movieList');
-  show(data.series,'seriesList');
-  show(data.popular,'popularList');
+  show(library.movies||[],'movieList','movies');
+  show(library.series||[],'seriesList','series');
+  show(library.anime||[],'animeList','anime');
+  show(library.popular||[],'popularList','movies');
 
-  document.getElementById('search').addEventListener('input',e=>{
-   const q=e.target.value.trim().toLowerCase();
-   show((data.movies||[]).filter(m=>
-    (m.title||'').toLowerCase().includes(q)
-   ),'movieList');
-  });
  }catch(error){
   console.error(error);
+  document.getElementById('movieList').textContent=
+  'تعذر تحميل المكتبة. حاول لاحقاً.';
  }
 }
+
+document.getElementById('search').addEventListener('input',e=>{
+ const q=e.target.value.trim().toLowerCase();
+ const all=[
+  ...(library.movies||[]).map(x=>({...x,type:'movies'})),
+  ...(library.series||[]).map(x=>({...x,type:'series'})),
+  ...(library.anime||[]).map(x=>({...x,type:'anime'}))
+ ];
+ const results=all.filter(x=>(x.title||'').toLowerCase().includes(q));
+
+ const list=document.getElementById('movieList');
+ if(q){
+  list.innerHTML='';
+  results.forEach(item=>{
+   const card=document.createElement('div');
+   card.className='poster';
+   const img=document.createElement('img');
+   img.src=item.image||'';
+   const name=document.createElement('p');
+   name.textContent=item.title;
+   card.append(img,name);
+   card.onclick=()=>{
+    location.href='details.html?id='+encodeURIComponent(item.id)+
+    '&type='+item.type;
+   };
+   list.appendChild(card);
+  });
+ }else{
+  show(library.movies||[],'movieList','movies');
+ }
+});
+
 loadLibrary();
 </script>
 </body>
